@@ -1,0 +1,199 @@
+# =============================================================================
+# Encryptor.qsf  -  TEST copy: 400GE-8 + 100GE-4 in F-Tile 12C (13A removed)
+# p2_* (100G lanes) intentionally NOT assigned: let the Fitter place them.
+# Device  : AGFA027R24C2I2V (Agilex 7 F-Series, R24C, dual F-Tile 12C + 13A)
+# Top     : enc400g_top (enc400g_top.vhd)
+# Pin-out : AGFA027 R24C pin list, version 2022-06-20 (Final)
+# =============================================================================
+
+# -----------------------------------------------------------------------------
+# Project / device
+# -----------------------------------------------------------------------------
+set_global_assignment -name FAMILY "Agilex 7"
+set_global_assignment -name DEVICE AGFA027R24C2I2V
+set_global_assignment -name TOP_LEVEL_ENTITY enc400g_top
+set_global_assignment -name PROJECT_OUTPUT_DIRECTORY output_files
+set_global_assignment -name MIN_CORE_JUNCTION_TEMP "-40"
+set_global_assignment -name MAX_CORE_JUNCTION_TEMP 100
+
+# -----------------------------------------------------------------------------
+# Design files
+# -----------------------------------------------------------------------------
+set_global_assignment -name VHDL_FILE enc400g_top.vhd
+set_global_assignment -name SDC_FILE Encryptor.sdc
+set_global_assignment -name IP_FILE eth400g.ip
+set_global_assignment -name IP_FILE eth100g.ip
+set_global_assignment -name IP_FILE ftile_refclk.ip
+set_global_assignment -name IP_FILE rst_release.ip
+set_global_assignment -name IP_FILE mgmt_pll.ip
+# Created by Support-Logic Generation (Quartus re-adds it if missing)
+set_global_assignment -name QIP_FILE support_logic/Encryptor_auto_tiles.qip
+
+# -----------------------------------------------------------------------------
+# Configuration (SDM)
+# -----------------------------------------------------------------------------
+# 125 MHz oscillator on OSC_CLK_1 (ball CB42) - required by the F-Tile IPs
+set_global_assignment -name DEVICE_INITIALIZATION_CLOCK OSC_CLK_1_125MHZ
+# Active Serial x4 from QSPI flash (SDM_IO1-IO9, IO15 reserved by Quartus)
+set_global_assignment -name STRATIXV_CONFIGURATION_SCHEME "ACTIVE SERIAL X4"
+set_global_assignment -name GENERATE_COMPRESSED_SOF ON
+
+# -----------------------------------------------------------------------------
+# SDM optional pins (Device and Pin Options > Configuration Pin Options)
+# -----------------------------------------------------------------------------
+set_global_assignment -name USE_PWRMGT_SCL SDM_IO14
+set_global_assignment -name USE_PWRMGT_SDA SDM_IO11
+set_global_assignment -name USE_CONF_DONE SDM_IO16
+set_global_assignment -name USE_INIT_DONE SDM_IO0
+set_global_assignment -name USE_NCATTRIP SDM_IO12
+
+# -----------------------------------------------------------------------------
+# SmartVID - PMBus master to LTC3888 (Device and Pin Options > Power Management & VID)
+#   Bus speed 100 kHz | Slave LTC3888-1 | 1 slave, device 0 address 55
+#   Linear format, N = -12, Volts | PAGE command enabled, page 0x00
+#   status_byte polling ON | Voltage monitor source = Voltage Regulator
+# PASTE HERE the VID_* / PWRMGT_* lines that the GUI wrote into your old
+# Encryptor.qsf (exact names depend on the Quartus version).
+# -----------------------------------------------------------------------------
+
+# -----------------------------------------------------------------------------
+# F-Tile transceiver lanes - 400GE-8 per tile
+# -----------------------------------------------------------------------------
+# ---- p0 : F-Tile 12C, Quad 2 + Quad 3 (lane order as placed by the Quartus fitter) ----
+set_location_assignment PIN_R49  -to p0_tx_p[0]
+set_location_assignment PIN_T48  -to p0_tx_n[0]
+set_location_assignment PIN_V52  -to p0_tx_p[1]
+set_location_assignment PIN_U51  -to p0_tx_n[1]
+set_location_assignment PIN_W49  -to p0_tx_p[2]
+set_location_assignment PIN_Y48  -to p0_tx_n[2]
+set_location_assignment PIN_AB52 -to p0_tx_p[3]
+set_location_assignment PIN_AA51 -to p0_tx_n[3]
+set_location_assignment PIN_AF52 -to p0_tx_p[4]
+set_location_assignment PIN_AE51 -to p0_tx_n[4]
+set_location_assignment PIN_AK52 -to p0_tx_p[5]
+set_location_assignment PIN_AJ51 -to p0_tx_n[5]
+set_location_assignment PIN_AP52 -to p0_tx_p[6]
+set_location_assignment PIN_AN51 -to p0_tx_n[6]
+set_location_assignment PIN_AV52 -to p0_tx_p[7]
+set_location_assignment PIN_AU51 -to p0_tx_n[7]
+set_location_assignment PIN_K52  -to p0_rx_p[0]
+set_location_assignment PIN_J51  -to p0_rx_n[0]
+set_location_assignment PIN_P52  -to p0_rx_p[1]
+set_location_assignment PIN_N51  -to p0_rx_n[1]
+set_location_assignment PIN_R55  -to p0_rx_p[2]
+set_location_assignment PIN_T54  -to p0_rx_n[2]
+set_location_assignment PIN_W55  -to p0_rx_p[3]
+set_location_assignment PIN_Y54  -to p0_rx_n[3]
+set_location_assignment PIN_AC55 -to p0_rx_p[4]
+set_location_assignment PIN_AD54 -to p0_rx_n[4]
+set_location_assignment PIN_AG55 -to p0_rx_p[5]
+set_location_assignment PIN_AH54 -to p0_rx_n[5]
+set_location_assignment PIN_AL55 -to p0_rx_p[6]
+set_location_assignment PIN_AM54 -to p0_rx_n[6]
+set_location_assignment PIN_AR55 -to p0_rx_p[7]
+set_location_assignment PIN_AT54 -to p0_rx_n[7]
+# ---- p1 : F-Tile 13A, Quad 2 + Quad 3 (lane order as placed by the Quartus fitter) ----
+# (test, 13A removed) set_location_assignment PIN_CU7  -to p1_tx_p[0]
+# (test, 13A removed) set_location_assignment PIN_CT8  -to p1_tx_n[0]
+# (test, 13A removed) set_location_assignment PIN_CN7  -to p1_tx_p[1]
+# (test, 13A removed) set_location_assignment PIN_CM8  -to p1_tx_n[1]
+# (test, 13A removed) set_location_assignment PIN_CK4  -to p1_tx_p[2]
+# (test, 13A removed) set_location_assignment PIN_CL5  -to p1_tx_n[2]
+# (test, 13A removed) set_location_assignment PIN_CF4  -to p1_tx_p[3]
+# (test, 13A removed) set_location_assignment PIN_CG5  -to p1_tx_n[3]
+# (test, 13A removed) set_location_assignment PIN_CB4  -to p1_tx_p[4]
+# (test, 13A removed) set_location_assignment PIN_CC5  -to p1_tx_n[4]
+# (test, 13A removed) set_location_assignment PIN_BV4  -to p1_tx_p[5]
+# (test, 13A removed) set_location_assignment PIN_BW5  -to p1_tx_n[5]
+# (test, 13A removed) set_location_assignment PIN_BP4  -to p1_tx_p[6]
+# (test, 13A removed) set_location_assignment PIN_BR5  -to p1_tx_n[6]
+# (test, 13A removed) set_location_assignment PIN_BK4  -to p1_tx_p[7]
+# (test, 13A removed) set_location_assignment PIN_BL5  -to p1_tx_n[7]
+# (test, 13A removed) set_location_assignment PIN_CV4  -to p1_rx_p[0]
+# (test, 13A removed) set_location_assignment PIN_CW5  -to p1_rx_n[0]
+# (test, 13A removed) set_location_assignment PIN_CU1  -to p1_rx_p[1]
+# (test, 13A removed) set_location_assignment PIN_CT2  -to p1_rx_n[1]
+# (test, 13A removed) set_location_assignment PIN_CP4  -to p1_rx_p[2]
+# (test, 13A removed) set_location_assignment PIN_CR5  -to p1_rx_n[2]
+# (test, 13A removed) set_location_assignment PIN_CN1  -to p1_rx_p[3]
+# (test, 13A removed) set_location_assignment PIN_CM2  -to p1_rx_n[3]
+# (test, 13A removed) set_location_assignment PIN_CJ1  -to p1_rx_p[4]
+# (test, 13A removed) set_location_assignment PIN_CH2  -to p1_rx_n[4]
+# (test, 13A removed) set_location_assignment PIN_CE1  -to p1_rx_p[5]
+# (test, 13A removed) set_location_assignment PIN_CD2  -to p1_rx_n[5]
+# (test, 13A removed) set_location_assignment PIN_CA1  -to p1_rx_p[6]
+# (test, 13A removed) set_location_assignment PIN_BY2  -to p1_rx_n[6]
+# (test, 13A removed) set_location_assignment PIN_BU1  -to p1_rx_p[7]
+# (test, 13A removed) set_location_assignment PIN_BT2  -to p1_rx_n[7]
+
+# -----------------------------------------------------------------------------
+# F-Tile reference clocks, 156.25 MHz from Si5391
+# (p pin only - Quartus places the n pin automatically)
+#   12C : REFCLK_FGTL12C_Q3_RX_CH6p = AD48 (n = AC49)
+#   13A : REFCLK_FGTR13A_Q3_RX_CH6p = CJ7  (n = CH8)
+# -----------------------------------------------------------------------------
+set_location_assignment PIN_AD48 -to refclk_12c
+set_location_assignment PIN_AW49 -to refclk_100g
+# (test, 13A removed) set_location_assignment PIN_CJ7  -to refclk_13a
+
+# -----------------------------------------------------------------------------
+# 100 MHz management clock - bank 3A, CLK_B_3A_0p = R41 (n = P42), LVDS
+# If the board drives it single-ended, use IO_STANDARD "1.2 V" and
+# delete the INPUT_TERMINATION line.
+# -----------------------------------------------------------------------------
+set_location_assignment PIN_R41 -to clk_100m
+set_instance_assignment -name IO_STANDARD "TRUE DIFFERENTIAL SIGNALING" -to clk_100m
+set_instance_assignment -name INPUT_TERMINATION DIFFERENTIAL -to clk_100m
+
+# -----------------------------------------------------------------------------
+# GPIO - bank 3A, 1.2 V
+# (RZQ_B_3A = R43 and RZQ_T_3A = J43 left free for OCT calibration)
+# -----------------------------------------------------------------------------
+# QSFP-DD 0 sideband
+set_location_assignment PIN_G37 -to qsfp0_modsel_n
+set_location_assignment PIN_F38 -to qsfp0_reset_n
+set_location_assignment PIN_J37 -to qsfp0_lpmode
+set_location_assignment PIN_K38 -to qsfp0_modprs_n
+set_location_assignment PIN_G39 -to qsfp0_int_n
+set_location_assignment PIN_F40 -to qsfp0_scl
+set_location_assignment PIN_J39 -to qsfp0_sda
+# QSFP-DD 1 sideband
+set_location_assignment PIN_K40 -to qsfp1_modsel_n
+set_location_assignment PIN_G41 -to qsfp1_reset_n
+set_location_assignment PIN_F42 -to qsfp1_lpmode
+set_location_assignment PIN_J41 -to qsfp1_modprs_n
+set_location_assignment PIN_K42 -to qsfp1_int_n
+set_location_assignment PIN_L37 -to qsfp1_scl
+set_location_assignment PIN_M38 -to qsfp1_sda
+# MAX10 / Si5391
+set_location_assignment PIN_R37 -to max10_fpga_rst_n
+set_location_assignment PIN_P38 -to fpga_ready
+set_location_assignment PIN_L39 -to si5391_lol_n
+# LEDs
+set_location_assignment PIN_M40 -to "led[0]"
+set_location_assignment PIN_R45 -to "led[1]"
+set_location_assignment PIN_P46 -to "led[2]"
+set_location_assignment PIN_J47 -to "led[3]"
+
+# I/O standard for all GPIO
+set_instance_assignment -name IO_STANDARD "1.2 V" -to qsfp0_modsel_n
+set_instance_assignment -name IO_STANDARD "1.2 V" -to qsfp0_reset_n
+set_instance_assignment -name IO_STANDARD "1.2 V" -to qsfp0_lpmode
+set_instance_assignment -name IO_STANDARD "1.2 V" -to qsfp0_modprs_n
+set_instance_assignment -name IO_STANDARD "1.2 V" -to qsfp0_int_n
+set_instance_assignment -name IO_STANDARD "1.2 V" -to qsfp0_scl
+set_instance_assignment -name IO_STANDARD "1.2 V" -to qsfp0_sda
+set_instance_assignment -name IO_STANDARD "1.2 V" -to qsfp1_modsel_n
+set_instance_assignment -name IO_STANDARD "1.2 V" -to qsfp1_reset_n
+set_instance_assignment -name IO_STANDARD "1.2 V" -to qsfp1_lpmode
+set_instance_assignment -name IO_STANDARD "1.2 V" -to qsfp1_modprs_n
+set_instance_assignment -name IO_STANDARD "1.2 V" -to qsfp1_int_n
+set_instance_assignment -name IO_STANDARD "1.2 V" -to qsfp1_scl
+set_instance_assignment -name IO_STANDARD "1.2 V" -to qsfp1_sda
+set_instance_assignment -name IO_STANDARD "1.2 V" -to max10_fpga_rst_n
+set_instance_assignment -name IO_STANDARD "1.2 V" -to fpga_ready
+set_instance_assignment -name IO_STANDARD "1.2 V" -to si5391_lol_n
+set_instance_assignment -name IO_STANDARD "1.2 V" -to "led[0]"
+set_instance_assignment -name IO_STANDARD "1.2 V" -to "led[1]"
+set_instance_assignment -name IO_STANDARD "1.2 V" -to "led[2]"
+set_instance_assignment -name IO_STANDARD "1.2 V" -to "led[3]"
