@@ -1,0 +1,326 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Day 5: Clock uncertainty and latch timing</title>
+<meta name="claude:search" content="A study page for digital design interview prep on clock uncertainty, jitter, transparent latches and time borrowing in static timing analysis. Readers work through detailed concept notes, click multiple-choice answers, type or upload written answers, tick a study checklist and check all solutions at the end. Styled like a transit-authority information sheet with a timing diagram up front.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--g:#00463c;--lime:#e6f5c8;--coral:#ff6f59;--bg:light-dark(#ffffff,#0d1715);--ink:light-dark(#14201d,#e3ece8);--mute:light-dark(#566661,#9fb2ab);--line:light-dark(#dbe4e0,#24332f);--card:light-dark(#f4f8f6,#14211e);--ok:light-dark(#1d7a3e,#7fd69b);--bad:light-dark(#c0392b,#ff8a78)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16.5px/1.6 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Inter Tight",Inter,sans-serif;line-height:1.1;margin:0 0 .5em}
+h2{font-size:clamp(24px,4vw,32px);margin-top:1.6em}h3{font-size:19px;margin-top:1.4em}
+.w{max-width:1000px;margin:0 auto;padding:0 18px}
+code,.f{font-family:ui-monospace,Menlo,monospace;font-size:14px;overflow-wrap:anywhere}
+.f{display:block;background:var(--card);border-left:4px solid var(--g);padding:10px 14px;margin:10px 0;white-space:pre-wrap}
+button{font:600 15px Inter,sans-serif;min-height:44px;padding:0 18px;border-radius:8px;border:0;cursor:pointer}
+button:focus-visible,input:focus-visible,textarea:focus-visible,label:focus-within{outline:3px solid var(--coral);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+.hero{background:var(--g);color:#fff;padding:28px 0 22px}
+.hero h1{font-size:clamp(32px,6vw,50px);color:#fff}
+.hero p{color:var(--lime);max-width:640px;margin:0 0 14px}
+.hero svg{width:100%;height:auto;display:block;margin-top:10px}
+.tag{display:inline-block;background:var(--coral);color:#2a0d07;font-weight:600;font-size:13px;padding:3px 10px;border-radius:99px;margin-bottom:12px}
+</style>
+<header class="hero"><div class="w">
+<span class="tag">Day 5 of 90 · STA phase</span>
+<h1>Uncertainty eats your period. Latches can lend it back.</h1>
+<p>Read the concepts, answer the questions, then check everything at the bottom. Written answers can be typed, uploaded as a photo, and graded by Claude.</p>
+<svg viewBox="0 0 640 210" role="img" aria-label="Timing diagram: a positive-level latch is open from 20 to 25 ns. Data arrives at 22.5 ns, inside the open window, borrowing 2.5 ns from the next stage. The latest legal arrival is 24.7 ns, the closing edge minus setup time.">
+<g font-family="Inter,sans-serif" font-size="13" fill="#e6f5c8">
+<text x="8" y="52">CLK</text><text x="8" y="132">D at latch</text>
+<rect x="300" y="20" width="150" height="150" fill="#e6f5c8" opacity=".12"/>
+<text x="305" y="190" fill="#e6f5c8">latch open (transparent)</text>
+<path d="M90 60 H150 V30 H225 V60 H300 V30 H450 V60 H600" fill="none" stroke="#fff" stroke-width="2.5"/>
+<path d="M90 140 H375 L383 115 H600" fill="none" stroke="#ff6f59" stroke-width="2.5"/>
+<line x1="300" y1="70" x2="300" y2="160" stroke="#e6f5c8" stroke-dasharray="4 4"/>
+<line x1="441" y1="70" x2="441" y2="160" stroke="#e6f5c8" stroke-dasharray="4 4"/>
+<line x1="300" y1="100" x2="377" y2="100" stroke="#ff6f59" stroke-width="2" marker-end="url(#a)"/>
+<text x="305" y="94" fill="#ff6f59">borrow 2.5 ns</text>
+<text x="290" y="208" font-size="12" fill="#cfe6d8">20</text><text x="370" y="208" font-size="12" fill="#cfe6d8">22.5</text>
+<text x="428" y="208" font-size="12" fill="#cfe6d8">24.7</text><text x="455" y="208" font-size="12" fill="#cfe6d8">25 ns</text>
+<text x="452" y="128">closing − Tsu</text>
+</g>
+<defs><marker id="a" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M1 1L8 5L1 9" fill="none" stroke="#ff6f59" stroke-width="1.6"/></marker></defs>
+</svg>
+</div></header>
+
+<style>
+nav{position:static;background:var(--bg);border-bottom:1px solid var(--line)}
+@media(min-width:900px){nav{position:sticky;top:0;z-index:5}}
+nav .scroll{display:flex;gap:6px;padding:10px 18px;max-width:1000px;margin:0 auto}
+nav a{flex:none;color:var(--g);font-weight:600;text-decoration:none;padding:8px 12px;border-radius:99px;background:var(--card);font-size:14px}
+:root[data-theme=dark] nav a{color:var(--lime)}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]) nav a{color:var(--lime)}}
+</style>
+<nav><div class="scroll"><a href="#plan">Checklist</a><a href="#c1">Uncertainty</a><a href="#c2">Jitter</a><a href="#c3">Latches</a><a href="#c4">Time borrowing</a><a href="#c5">Why avoid latches</a><a href="#mcq">MCQs</a><a href="#desc">Written</a><a href="#check">Check all</a></div></nav>
+
+<style>
+.plan{display:grid;gap:8px;margin:12px 0}
+.plan label{display:flex;gap:12px;align-items:flex-start;background:var(--card);padding:12px 14px;border-radius:10px;cursor:pointer;min-height:44px}
+.plan input{width:22px;height:22px;flex:none;accent-color:var(--g);margin-top:2px}
+.plan label.on span{text-decoration:line-through;color:var(--mute)}
+.bar{height:10px;background:var(--line);border-radius:99px;overflow:hidden}.bar i{display:block;height:100%;width:0;background:var(--coral)}
+</style>
+<main class="w">
+<section id="plan">
+<h2>Today's checklist</h2>
+<p>Tick each block as you finish it. Your ticks and answers stay in this browser.</p>
+<div class="bar"><i id="pbar"></i></div>
+<div class="plan" id="planList"></div>
+</section>
+
+<style>
+.box{background:var(--card);border-radius:12px;padding:14px 18px;margin:14px 0}
+.box b{color:var(--g)}:root[data-theme=dark] .box b{color:var(--lime)}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]) .box b{color:var(--lime)}}
+.warn{border-left:4px solid var(--coral)}
+table{border-collapse:collapse;width:100%;margin:10px 0}th,td{text-align:left;padding:8px 10px;border-bottom:1px solid var(--line);vertical-align:top}th{font-size:14px;color:var(--mute)}
+</style>
+<section id="c1">
+<h2>1. Clock uncertainty: time the tool reserves</h2>
+<p><code>set_clock_uncertainty</code> reserves part of every timing check for effects the tool does not model directly. It does not change any delay. It moves the <b>required time</b>, so it makes every check harder by the same amount.</p>
+<span class="f">Setup:  required = T + capture latency − Tsu − uncertainty_setup
+Hold:   required = capture latency + Th + uncertainty_hold</span>
+<p>Setup pulls the deadline earlier. Hold pushes the floor later. Either way you lose margin.</p>
+<h3>What goes inside it</h3>
+<table class="stack"><thead><tr><th>Component</th><th>Before CTS (ideal clocks)</th><th>After CTS (propagated clocks)</th></tr></thead><tbody>
+<tr><td>Skew</td><td>Estimated and added, since the clock tree does not exist yet</td><td>Removed: real latencies are now in the clock paths</td></tr>
+<tr><td>Jitter</td><td>Added for setup</td><td>Still added for setup</td></tr>
+<tr><td>Margin</td><td>Added (design guard band)</td><td>Added, often smaller</td></tr>
+</tbody></table>
+<div class="box"><b>Why uncertainty shrinks after CTS.</b> Before clock-tree synthesis every clock pin is assumed to switch at the same instant, so the tool cannot see skew, and you budget for it. After CTS the tool computes each clock pin's real arrival time. Counting skew again in uncertainty would double-count it, so only jitter and margin remain.</div>
+<div class="box warn"><b>Hold usually excludes jitter.</b> Hold compares launch and capture on the same clock edge. Period jitter is the next edge arriving early or late relative to this one. An edge cannot be early or late relative to itself, so cycle jitter cancels. Hold uncertainty is skew estimate plus margin before CTS, and mostly margin after.</div>
+</section>
+
+<section id="c2">
+<h2>2. Jitter: which kind hurts which check</h2>
+<table class="stack"><thead><tr><th>Type</th><th>What it measures</th><th>Where it matters</th></tr></thead><tbody>
+<tr><td>Period jitter</td><td>How far one period deviates from ideal T</td><td>Single-cycle setup: a short period directly shrinks the budget</td></tr>
+<tr><td>Cycle-to-cycle jitter</td><td>Difference between two adjacent periods</td><td>Setup on consecutive cycles, PLL specs</td></tr>
+<tr><td>Long-term (accumulated)</td><td>Drift summed over many cycles</td><td>SerDes and CDR, not single-cycle STA</td></tr>
+<tr><td>Duty-cycle distortion</td><td>High and low phases unequal</td><td>Half-cycle paths and latch windows, which use both edges</td></tr>
+</tbody></table>
+<p>For an ordinary single-cycle path, period jitter is the one that eats your setup budget.</p>
+</section>
+
+<section id="c3">
+<h2>3. Transparent latches</h2>
+<p>A flop samples at an edge. A latch is level-sensitive. A <b>positive-level latch</b> is transparent while CLK is 1: Q follows D. It holds when CLK is 0. A negative-level latch does the opposite. A master-slave flop is two latches of opposite polarity back to back.</p>
+<div class="box"><b>Opening edge:</b> the latch becomes transparent (rising edge for a positive latch).<br><b>Closing edge:</b> the latch stops passing data and holds (falling edge for a positive latch).<br><b>Setup and hold are checked against the closing edge.</b> That is the moment the latch actually stores data.</div>
+<p>Arrival before the opening edge: data waits and leaves at the opening edge, like a flop. Arrival inside the window: data passes straight through. Arrival after closing − Tsu: violation.</p>
+</section>
+
+<section id="c4">
+<h2>4. Time borrowing</h2>
+<p>If data arrives after the latch opens but before closing − Tsu, it passes through immediately. The time past the opening edge was <b>borrowed</b> from the next stage, because the next stage now starts that much later.</p>
+<span class="f">Borrow     = arrival − opening edge        (only if positive)
+Max borrow = (closing edge − Tsu) − opening edge
+Next stage budget shrinks by the amount borrowed</span>
+<div class="box"><b>Worked example (different numbers from your questions).</b> Latch open 20 to 25 ns, Tsu = 0.3 ns, data arrives at 22.5 ns.<br>Latest legal arrival = 25 − 0.3 = 24.7 ns, so 22.5 passes.<br>Borrow = 22.5 − 20 = 2.5 ns. Max borrow = 24.7 − 20 = 4.7 ns.<br>The next stage launches from about 22.5 ns plus the latch D→Q delay instead of 20 ns, so it has 2.5 ns less.</div>
+<p>This lets a slow stage hand its overflow to a fast neighbour without retiming. STA tools report the borrowed time at the latch and then time the next stage from the shifted launch point. A chain of borrowing stages must still balance over the whole loop.</p>
+</section>
+
+<section id="c5">
+<h2>5. Why ASIC RTL teams avoid latches</h2>
+<div class="box"><b>Harder timing.</b> Borrowing chains link stages together, so one slow path can spread. Timing loops through transparent latches complicate STA.<br><b>Hold and race risk.</b> Two same-phase latches back to back are both open at once, so data can race through both in one phase.<br><b>DFT.</b> Scan insertion and testing are simpler with flops.<br><b>Lint and CDC flows flag them,</b> because most latches in RTL come from mistakes: an incomplete <code>if</code> or <code>case</code> in combinational logic.<br><b>Not area.</b> A latch is actually smaller than a flop (roughly half). Area is not the reason.</div>
+<p><b>Where latches are used on purpose:</b> integrated clock gating cells, high-performance two-phase latch pipelines, and register files or memories.</p>
+<div class="box warn"><b>Link to Day 11, the ICG.</b> A clock gate has a latch on the enable that is transparent while CLK is low and holds while CLK is high. The enable therefore cannot change while the clock is high, and the AND gate's output cannot glitch.</div>
+</section>
+
+<style>
+.q{border:1px solid var(--line);border-radius:12px;padding:16px 18px;margin:16px 0}
+.q h3{margin-top:0;font-size:17px;font-family:Inter,sans-serif;font-weight:600;line-height:1.4}
+.opt{display:flex;gap:10px;align-items:center;padding:10px 12px;border-radius:8px;margin:6px 0;background:var(--card);cursor:pointer;min-height:44px}
+.opt input{width:20px;height:20px;flex:none;accent-color:var(--g)}
+.opt.right{background:light-dark(#dff3e5,#163a24);outline:2px solid var(--ok)}
+.opt.wrong{background:light-dark(#fbe3df,#3d1a16);outline:2px solid var(--bad)}
+.exp{display:none;margin-top:10px;padding:10px 12px;border-radius:8px;background:var(--card);border-left:4px solid var(--g)}
+.shown .exp{display:block}
+.mark{font-weight:600;margin-left:6px}
+textarea{width:100%;min-height:120px;font:16px/1.5 Inter,sans-serif;padding:10px;border-radius:8px;border:1px solid var(--line);background:var(--bg);color:var(--ink)}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-top:10px}
+.up{display:inline-flex;align-items:center;gap:8px;background:var(--card);padding:0 14px;min-height:44px;border-radius:8px;cursor:pointer;font-weight:600;font-size:15px}
+.up input{position:absolute;opacity:0;width:1px;height:1px}
+.thumbs{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}.thumbs img{height:90px;border-radius:6px;border:1px solid var(--line)}
+.grade{display:none;white-space:pre-wrap;margin-top:10px;padding:10px 12px;border-radius:8px;border:1px dashed var(--coral)}
+.b1{background:var(--g);color:#fff}.b2{background:var(--card);color:var(--ink);border:1px solid var(--line)}
+.self{display:flex;gap:10px;align-items:center;margin-top:10px;font-weight:600}.self input{width:22px;height:22px;accent-color:var(--g)}
+</style>
+<section id="mcq">
+<h2>Multiple choice</h2>
+<p>Click one option per question. Nothing is revealed until you press "Check all answers" at the bottom.</p>
+<div id="mcqList"></div>
+</section>
+
+<section id="desc">
+<h2>Written questions</h2>
+<p>Type your answer, upload a photo of your handwritten working, or both. "Grade with Claude" gives strict feedback on that question. Model answers appear when you check all at the bottom.</p>
+<div id="descList"></div>
+</section>
+
+<style>
+.score{background:var(--g);color:#fff;border-radius:12px;padding:18px 20px;margin:16px 0 50px}
+.score strong{font:700 clamp(30px,5vw,44px) "Inter Tight",sans-serif;color:var(--lime);display:block}
+</style>
+<section id="check">
+<h2>Check all answers</h2>
+<div class="row"><button class="b1" id="checkBtn">Check all answers</button><button class="b2" id="resetBtn">Clear answers</button></div>
+<div class="score" id="score" hidden><strong id="scoreNum"></strong><span id="scoreTxt"></span></div>
+</section>
+</main>
+
+<script>
+{
+const PLAN=[
+["p1","Read section 1: clock uncertainty, before vs after CTS, setup vs hold"],
+["p2","Read section 2: jitter types and which one hits setup"],
+["p3","Read sections 3 and 4: latches and time borrowing, and redo the worked example on paper"],
+["p4","Read section 5: why teams avoid latches, and the ICG link"],
+["p5","Bhasker Ch 7: clock uncertainty section"],
+["p6","NPTEL noc24_ee77 Lec-47 and Lec-48: latch timing and time borrowing"],
+["p7","Answer all 12 multiple-choice questions"],
+["p8","Answer all 5 written questions and get them graded"],
+["p9","Explain time borrowing out loud for 2 minutes, without notes"]
+];
+const MCQ=[
+["m1","Before CTS, what does setup clock uncertainty normally include?",["Jitter only","Estimated skew + jitter + margin","Estimated skew only","Nothing, because clocks are ideal"],1,"Before CTS the tool cannot see skew, so you budget for it, plus jitter and a guard-band margin."],
+["m2","Why is jitter usually left out of hold uncertainty?",["Hold uses min delays","Hold is checked on the same edge, and an edge cannot be early or late relative to itself","Jitter only affects the data path","Tools never check hold before CTS"],1,"Period jitter is the next edge moving relative to this one. Hold compares launch and capture on one edge, so it cancels."],
+["m3","After CTS, uncertainty is reduced mainly because:",["Jitter disappears after CTS","Real clock latencies now carry the skew, so counting it again would double-count it","The tool switches to min delays","Margin is no longer needed"],1,"Propagated clocks include the real skew in the clock paths themselves."],
+["m4","For an ordinary single-cycle setup check, which jitter matters most?",["Long-term (accumulated) jitter","Period jitter: one cycle shorter than ideal","Jitter of the board oscillator measured over one second","None, since jitter only matters for hold"],1,"A single short period directly shrinks the setup budget. Long-term drift matters for SerDes and CDR."],
+["m5","A positive-level latch is transparent when:",["CLK is 0","CLK is 1","On the rising edge only","On the falling edge only"],1,"Positive-level: Q follows D while CLK is high, and holds while CLK is low."],
+["m6","For a latch, the setup check is made against:",["The opening edge","The closing edge","Both edges equally","Neither, since latches have no setup"],1,"The latch stores data at the closing edge, so setup and hold are checked there."],
+["m7","Latch open from 10 to 15 ns, Tsu = 0.2 ns. What is the maximum time that can be borrowed?",["5.0 ns","4.8 ns","0.2 ns","10 ns"],1,"Max borrow = (15 − 0.2) − 10 = 4.8 ns."],
+["m8","Same latch. Data arrives at 12 ns. How much time is borrowed?",["0 ns, because it arrived before the closing edge","2 ns","3 ns","4.8 ns"],1,"Borrow = arrival − opening edge = 12 − 10 = 2 ns."],
+["m9","When a latch stage borrows 2 ns, the next stage:",["Gains 2 ns","Loses 2 ns of its budget","Is unaffected","Gets a hold violation automatically"],1,"The next stage launches 2 ns later than the opening edge, so its window shrinks by 2 ns."],
+["m10","Why does an integrated clock gating (ICG) cell use a latch on the enable?",["To save area","To hold the enable steady while CLK is high, so the gated clock cannot glitch","To add time borrowing to the clock","To synchronize an asynchronous enable"],1,"The latch is transparent while CLK is low and holds while CLK is high, so the enable cannot change mid-pulse."],
+["m11","T = 4 ns and set_clock_uncertainty -setup 0.3. The effective period available for setup is:",["4.3 ns","3.7 ns","4.0 ns","3.4 ns"],1,"Uncertainty subtracts from the setup required time: 4 − 0.3 = 3.7 ns."],
+["m12","Which is NOT a real reason ASIC RTL teams avoid latches?",["Borrowing chains make STA harder","Same-phase latches back to back can race","Scan and DFT are simpler with flops","Latches always take more area than flops"],3,"A latch is smaller than a flop, roughly half. The other three are real reasons."]
+];
+const DESC=[
+["d1","Before CTS: T = 4 ns, estimated skew = 0.15 ns, jitter = 0.1 ns, margin = 0.05 ns. What clock uncertainty would you set for setup, and for hold? Explain the difference.","Setup uncertainty = skew + jitter + margin = 0.15 + 0.1 + 0.05 = 0.30 ns, so the effective setup period is 3.7 ns.\nHold uncertainty = skew + margin = 0.15 + 0.05 = 0.20 ns. Jitter is excluded because hold is checked on the same edge, and an edge cannot be early or late relative to itself, so period jitter cancels."],
+["d2","A posedge flop launches at 0 ns into a positive-level latch open from 10 to 15 ns. Latch Tsu = 0.2 ns. Data reaches the latch at 12 ns. Does it pass? How much is borrowed? What is the maximum borrow? What happens to the next stage?","Latest legal arrival = closing − Tsu = 15 − 0.2 = 14.8 ns. Arrival 12 ≤ 14.8, so it passes (slack against the closing edge = 14.8 − 12 = +2.8 ns).\nBorrow = 12 − 10 = 2 ns.\nMax borrow = 14.8 − 10 = 4.8 ns.\nThe next stage launches at about 12 ns plus the latch D→Q delay instead of 10 ns, so its budget shrinks by 2 ns."],
+["d3","In your own words: why does clock uncertainty shrink after CTS, and what is left in it?","Before CTS the clocks are ideal, so the tool cannot see skew and you add an estimate to uncertainty. After CTS the clocks are propagated: each clock pin's real latency is computed, so skew is already in the timing paths. Keeping it in uncertainty would double-count it. What remains is jitter (for setup) and margin."],
+["d4","Give two real reasons ASIC RTL teams avoid latch-based design, and one place where latches are used on purpose.","Any two of: borrowing chains make STA harder and link stage timing together; same-phase latches can race through in one phase (hold risk); scan and DFT are harder; lint and CDC flows flag latches because most RTL latches come from incomplete if/case statements.\nUsed on purpose in: integrated clock gating cells (most common), two-phase high-performance pipelines, register files and memories."],
+["d5","Draw the timing diagram for question 2: CLK, the latch open window, the data arrival, the borrowed time, and the latest legal arrival. Upload a photo.","The diagram should show: CLK high from 10 to 15 ns with the transparent window shaded; data arriving at 12 ns inside the window; an arrow from 10 to 12 ns labelled 'borrow 2 ns'; a dashed line at 14.8 ns labelled 'closing − Tsu'; and the next stage's launch marked at about 12 ns, not 10 ns."]
+];
+
+const KEY="day5-sta-v1";
+let S={plan:{},mcq:{},desc:{},self:{},checked:false};
+const $=i=>document.getElementById(i);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const files={};
+let sample=null;
+
+function save(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
+function load(d){
+  let o=d&&Object.keys(d).length?d:null;
+  if(!o){try{o=JSON.parse(localStorage.getItem(KEY)||"null")}catch(e){}}
+  if(o)S=Object.assign(S,o);
+}
+
+function renderPlan(){
+  $("planList").innerHTML=PLAN.map(([id,t])=>`<label class="${S.plan[id]?"on":""}"><input type="checkbox" id="${id}" ${S.plan[id]?"checked":""}><span>${esc(t)}</span></label>`).join("");
+  const n=PLAN.filter(([id])=>S.plan[id]).length;
+  $("pbar").style.width=(100*n/PLAN.length)+"%";
+}
+function renderMCQ(){
+  $("mcqList").innerHTML=MCQ.map(([id,q,opts,ans,why],qi)=>{
+    const pick=S.mcq[id];
+    const items=opts.map((o,i)=>{
+      let cls="opt";
+      if(S.checked&&i===ans)cls+=" right";
+      else if(S.checked&&pick===i)cls+=" wrong";
+      return `<label class="${cls}"><input type="radio" name="${id}" id="${id}_${i}" value="${i}" ${pick===i?"checked":""}><span>${esc(o)}</span></label>`;
+    }).join("");
+    let m="";
+    if(S.checked)m=pick===undefined?`<span class="mark" style="color:var(--mute)">Not answered</span>`:pick===ans?`<span class="mark" style="color:var(--ok)">Correct</span>`:`<span class="mark" style="color:var(--bad)">Incorrect</span>`;
+    return `<div class="q ${S.checked?"shown":""}"><h3>Q${qi+1}. ${esc(q)}${m}</h3>${items}<div class="exp"><b>Answer:</b> ${esc(opts[ans])}. ${esc(why)}</div></div>`;
+  }).join("");
+}
+function renderDesc(){
+  $("descList").innerHTML=DESC.map(([id,q,model],qi)=>`<div class="q ${S.checked?"shown":""}" id="box_${id}">
+<h3>W${qi+1}. ${esc(q)}</h3>
+<textarea id="${id}" placeholder="Write arrival, required and slack with signs where numbers are involved">${esc(S.desc[id]||"")}</textarea>
+<div class="row"><label class="up">Upload photo<input type="file" accept="image/*" multiple id="${id}_file"></label>
+<button class="b2 gbtn" data-id="${id}" ${sample?"":"hidden"}>Grade with Claude</button></div>
+<div class="thumbs" id="${id}_th"></div>
+<div class="grade" id="${id}_g"></div>
+<div class="exp"><b>Model answer:</b><br>${esc(model).replace(/\n/g,"<br>")}</div>
+<label class="self" ${S.checked?"":"hidden"}><input type="checkbox" id="${id}_self" ${S.self[id]?"checked":""}> I got this right</label>
+</div>`).join("");
+  for(const[id]of DESC)showThumbs(id);
+}
+function showThumbs(id){
+  const el=$(id+"_th");if(!el)return;
+  el.innerHTML="";
+  for(const f of files[id]||[]){const im=document.createElement("img");im.alt="Uploaded working";im.src=URL.createObjectURL(f);el.appendChild(im)}
+}
+function score(){
+  const m=MCQ.filter(([id,,,a])=>S.mcq[id]===a).length;
+  const d=DESC.filter(([id])=>S.self[id]).length;
+  $("score").hidden=!S.checked;
+  $("scoreNum").textContent=`${m} / ${MCQ.length} MCQs`;
+  $("scoreTxt").textContent=`Written questions you marked right: ${d} / ${DESC.length}. Anything wrong: reread that section, then redo the question tomorrow before Day 6.`;
+}
+function all(){renderPlan();renderMCQ();renderDesc();score()}
+
+document.addEventListener("change",e=>{
+  const t=e.target;
+  if(t.type==="checkbox"&&PLAN.some(([id])=>id===t.id)){S.plan[t.id]=t.checked;renderPlan();save();return}
+  if(t.type==="radio"){S.mcq[t.name]=+t.value;if(S.checked)renderMCQ(),score();save();return}
+  if(t.type==="checkbox"&&t.id.endsWith("_self")){S.self[t.id.replace("_self","")]=t.checked;score();save();return}
+  if(t.type==="file"){const id=t.id.replace("_file","");files[id]=[...t.files];showThumbs(id)}
+});
+document.addEventListener("input",e=>{const t=e.target;if(t.tagName==="TEXTAREA"){S.desc[t.id]=t.value;save()}});
+
+$("checkBtn").addEventListener("click",()=>{S.checked=true;save();all();$("score").scrollIntoView({behavior:"smooth",block:"center"})});
+$("resetBtn").addEventListener("click",()=>{S.mcq={};S.desc={};S.self={};S.checked=false;save();all()});
+
+document.addEventListener("click",async e=>{
+  const b=e.target.closest(".gbtn");if(!b||!sample)return;
+  const id=b.dataset.id,[,q,model]=DESC.find(d=>d[0]===id),out=$(id+"_g");
+  const typed=($(id).value||"").trim(),imgs=files[id]||[];
+  out.style.display="block";
+  if(!typed&&!imgs.length){out.textContent="Type an answer or upload a photo first.";return}
+  b.disabled=true;out.textContent="Thinking...";
+  const prompt=`You are a strict examiner grading a digital design interview-prep answer on static timing analysis.
+Question: ${q}
+Model answer: ${model}
+Student's typed answer: ${typed||"(none, see attached photo)"}
+${imgs.length?"A photo of the student's handwritten working is attached; read it carefully.":""}
+Grade strictly. First line: exactly one of "Correct", "Partly correct" or "Incorrect". Then at most 6 short lines: what is right, what is wrong or missing, and any sign errors, missing terms, or terms on the wrong side of an equation. Plain text only, no markdown, no headings.`;
+  try{
+    let lim={};try{lim=await sample.limits()}catch(_){}
+    const opts={modelTier:"default",onText:({text})=>{out.textContent=text}};
+    if(imgs.length&&lim.images)opts.images=imgs;
+    const r=await sample(prompt,opts);
+    out.textContent=r.text||out.textContent;
+    if(imgs.length&&!lim.images)out.textContent+="\n(Photo could not be sent here, so only the typed answer was graded.)";
+  }catch(err){
+    out.textContent=err&&err.code==="rate_limited"?"Too many requests right now. Try again in a minute.":"Grading is not available here. Compare with the model answer after Check all.";
+    if(err&&err.code==="not_granted")document.querySelectorAll(".gbtn").forEach(x=>x.hidden=true);
+  }
+  b.disabled=false;
+});
+
+const start=d=>{load(d);all()};
+window.claude?.hot?.snapshot?.(()=>S);
+window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data??{});
+
+addEventListener("claude:export",e=>e.detail.setRows("#mcqList",MCQ.map(([id,q,o,a])=>({Question:q,"Your answer":S.mcq[id]===undefined?"":o[S.mcq[id]],"Correct answer":o[a]}))));
+
+window.claude?.use?.("sample").then(s=>{if(s){sample=s;document.querySelectorAll(".gbtn").forEach(x=>x.hidden=false)}}).catch(()=>{});
+}
+</script>
+</body>
+</html>
