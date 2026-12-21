@@ -1,0 +1,557 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Day 6: Complete STA reference</title>
+<meta name="claude:search" content="A complete static timing analysis study reference for digital design interview prep: timing paths and arcs, setup and hold with every term, skew, fixes, timing reports, exceptions and their precedence, multiple clocks, recovery and removal, clock gating checks, latches, OCV, AOCV, POCV, CRPR, PVT corners, crosstalk, design rule checks, delay calculation and I/O delays. Readers study the notes, click multiple-choice answers, type or upload written answers, and check everything at the end. Styled like a transit-authority information sheet.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--g:#00463c;--lime:#e6f5c8;--coral:#ff6f59;--bg:light-dark(#ffffff,#0d1715);--ink:light-dark(#14201d,#e3ece8);--mute:light-dark(#566661,#9fb2ab);--line:light-dark(#dbe4e0,#24332f);--card:light-dark(#f4f8f6,#14211e);--ok:light-dark(#1d7a3e,#7fd69b);--bad:light-dark(#c0392b,#ff8a78);--acc:light-dark(#00463c,#e6f5c8)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16.5px/1.6 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Inter Tight",Inter,sans-serif;line-height:1.1;margin:0 0 .5em}
+h2{font-size:clamp(24px,4vw,32px);margin-top:1.8em}h3{font-size:19px;margin-top:1.4em}
+.w{max-width:1000px;margin:0 auto;padding:0 18px}
+code,.f,pre{font-family:ui-monospace,Menlo,monospace;font-size:14px}
+code{overflow-wrap:anywhere}
+.f,pre{display:block;background:var(--card);border-left:4px solid var(--g);padding:10px 14px;margin:10px 0;white-space:pre;overflow-x:auto}
+button{font:600 15px Inter,sans-serif;min-height:44px;padding:0 18px;border-radius:8px;border:0;cursor:pointer}
+button:focus-visible,input:focus-visible,textarea:focus-visible,label:focus-within{outline:3px solid var(--coral);outline-offset:2px}
+html{scroll-padding-top:72px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+.hero{background:var(--g);color:#fff;padding:28px 0 22px}
+.hero h1{font-size:clamp(32px,6vw,50px);color:#fff}
+.hero p{color:var(--lime);max-width:680px;margin:0 0 14px}
+.hero svg{width:100%;height:auto;display:block;margin-top:8px}
+.tag{display:inline-block;background:var(--coral);color:#2a0d07;font-weight:600;font-size:13px;padding:3px 10px;border-radius:99px;margin-bottom:12px}
+</style>
+<header class="hero"><div class="w">
+<span class="tag">Day 6 of 90 · STA consolidation</span>
+<h1>Every timing check is one race: arrival against required.</h1>
+<p>This page is the whole STA chapter in one place. Read it top to bottom once, then use it as your reference. Questions and the answer check are at the bottom.</p>
+<svg viewBox="0 0 680 230" role="img" aria-label="A register-to-register timing path. The clock source splits into a common clock tree segment, then two branches to the launch flop FF1 and the capture flop FF2. Data goes from FF1 through combinational logic to FF2. The shared segment is marked as the source of CRPR credit.">
+<g font-family="Inter,sans-serif" font-size="13" fill="#e6f5c8">
+<rect x="20" y="160" width="70" height="36" rx="6" fill="none" stroke="#fff"/><text x="55" y="183" text-anchor="middle">clk src</text>
+<path d="M90 178 H200" stroke="#ff6f59" stroke-width="4"/>
+<text x="100" y="214" fill="#ff6f59">common path → CRPR</text>
+<path d="M200 178 V70 H250" fill="none" stroke="#fff" stroke-width="2"/>
+<path d="M200 178 H520 V70 H545" fill="none" stroke="#fff" stroke-width="2"/>
+<text x="210" y="122">launch latency</text><text x="415" y="168">capture latency</text>
+<rect x="250" y="40" width="70" height="60" rx="6" fill="none" stroke="#fff"/><text x="285" y="75" text-anchor="middle">FF1</text>
+<path d="M320 60 H360" stroke="#fff" stroke-width="2"/>
+<path d="M360 40 h110 a10 10 0 0 1 10 10 v20 a10 10 0 0 1 -10 10 h-110 z" fill="#e6f5c8" fill-opacity=".14" stroke="#e6f5c8"/>
+<text x="420" y="65" text-anchor="middle">comb logic</text>
+<path d="M480 60 H545" stroke="#fff" stroke-width="2"/>
+<rect x="545" y="40" width="70" height="60" rx="6" fill="none" stroke="#fff"/><text x="580" y="75" text-anchor="middle">FF2</text>
+<text x="330" y="28">Tcq + data delay → arrival</text>
+<text x="545" y="125">Tsu / Th → required</text>
+</g>
+</svg>
+</div></header>
+
+<style>
+nav{position:static;background:var(--bg);border-bottom:1px solid var(--line)}
+@media(min-width:900px){nav{position:sticky;top:0;z-index:5}}
+nav .scroll{display:flex;gap:6px;padding:10px 18px;max-width:1000px;margin:0 auto}
+nav a{flex:none;color:var(--acc);font-weight:600;text-decoration:none;padding:8px 12px;border-radius:99px;background:var(--card);font-size:14px}
+</style>
+<nav><div class="scroll">
+<a href="#plan">Checklist</a><a href="#s1">Basics</a><a href="#s2">Paths & arcs</a><a href="#s3">Slack & reports</a><a href="#s4">Setup</a><a href="#s5">Hold</a><a href="#s6">Skew & latency</a><a href="#s7">Fixing</a><a href="#s8">Exceptions</a><a href="#s9">Clocks</a><a href="#s10">Reset & gating</a><a href="#s11">Latches</a><a href="#s12">OCV family</a><a href="#s13">Corners</a><a href="#s14">Crosstalk</a><a href="#s15">Delay calc & DRV</a><a href="#s16">I/O delays</a><a href="#s17">FPGA map</a><a href="#s18">Formula sheet</a><a href="#s19">Traps</a><a href="#mcq">MCQs</a><a href="#desc">Written</a><a href="#check">Check all</a>
+</div></nav>
+
+<style>
+.plan{display:grid;gap:8px;margin:12px 0}
+.plan label{display:flex;gap:12px;align-items:flex-start;background:var(--card);padding:12px 14px;border-radius:10px;cursor:pointer;min-height:44px}
+.plan input{width:22px;height:22px;flex:none;accent-color:var(--g);margin-top:2px}
+.plan label.on span{text-decoration:line-through;color:var(--mute)}
+.bar{height:10px;background:var(--line);border-radius:99px;overflow:hidden}.bar i{display:block;height:100%;width:0;background:var(--coral)}
+.box{background:var(--card);border-radius:12px;padding:14px 18px;margin:14px 0}
+.box b{color:var(--acc)}
+.warn{border-left:4px solid var(--coral)}
+table{border-collapse:collapse;width:100%;margin:10px 0}th,td{text-align:left;padding:8px 10px;border-bottom:1px solid var(--line);vertical-align:top}th{font-size:14px;color:var(--mute)}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--mute);font-size:12px}.stack td:empty{display:none}}
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+
+<main class="w">
+<section id="plan">
+<h2>Today's checklist</h2>
+<p>This is a consolidation day: about 4–5 hours. Split it over two sittings if needed. Ticks and answers stay in this browser.</p>
+<div class="bar"><i id="pbar"></i></div>
+<div class="plan" id="planList"></div>
+</section>
+
+<section id="s1">
+<h2>1. What STA is, and what it is not</h2>
+<p>Static timing analysis checks every timing path in a design against its constraints <b>without simulation vectors</b>. It adds up delays along each path and compares the result with what the clock allows. Because it does not depend on test patterns, it covers every path exhaustively, which simulation can never do.</p>
+<div class="box"><b>STA needs three inputs to be right:</b> the netlist (what is connected), the delay models (library .lib timing and wire parasitics), and the constraints (SDC: clocks, I/O delays, exceptions). STA is only as correct as the constraints. A wrong false path or a missing clock makes it report "clean" on a broken chip.</div>
+<div class="box warn"><b>What STA cannot do:</b> check functionality; check asynchronous crossings for correctness (that is CDC's job); prove anything about paths you told it to ignore; catch a wrong constraint. Interviewers love "STA passed but silicon failed: why?" The answers are almost always a bad exception, a missing clock relationship, an unhandled CDC, or a corner that was not signed off.</div>
+<p><b>Static vs dynamic timing:</b> gate-level simulation with SDF back-annotation is dynamic timing. It only checks the paths your vectors happen to exercise, but it can catch things STA does not model, such as reset sequences or X-propagation. Teams use STA for sign-off and gate-level simulation as a sanity check.</p>
+</section>
+
+<section id="s2">
+<h2>2. Timing paths, startpoints, endpoints and arcs</h2>
+<h3>Startpoints and endpoints</h3>
+<table class="stack"><thead><tr><th>Startpoints</th><th>Endpoints</th></tr></thead><tbody>
+<tr><td>Clock pins of sequential cells (flop CK, latch G)</td><td>Data input pins of sequential cells (flop D, latch D, plus reset/set pins for recovery/removal)</td></tr>
+<tr><td>Primary input ports</td><td>Primary output ports</td></tr>
+</tbody></table>
+<h3>The four path groups</h3>
+<table class="stack"><thead><tr><th>Path</th><th>From → to</th><th>Constrained by</th></tr></thead><tbody>
+<tr><td>reg2reg</td><td>Flop CK → flop D</td><td>Clock period only</td></tr>
+<tr><td>in2reg</td><td>Input port → flop D</td><td><code>set_input_delay</code> + clock</td></tr>
+<tr><td>reg2out</td><td>Flop CK → output port</td><td><code>set_output_delay</code> + clock</td></tr>
+<tr><td>in2out</td><td>Input port → output port (pure combinational feed-through)</td><td>Both I/O delays, or <code>set_max_delay</code></td></tr>
+</tbody></table>
+<p>Every path has two halves: the <b>clock path</b> (source to the flop's clock pin) and the <b>data path</b> (from the launch flop's clock pin through Q and logic to the endpoint). Clock paths are timed too: they become the latencies in the equations.</p>
+<h3>Timing arcs</h3>
+<p>A timing arc is one delay or check relationship between two pins. The tool builds the timing graph out of arcs.</p>
+<div class="box"><b>Cell arcs</b> come from the .lib: A→Y of a gate (combinational arc), CK→Q of a flop (sequential arc), and setup/hold check arcs between D and CK.<br><b>Net arcs</b> are wire delays from a driver pin to each load pin, from parasitics.<br><b>Unateness</b> says how an input edge maps to an output edge:<br>• Positive unate: rise causes rise (buffer, AND, OR).<br>• Negative unate: rise causes fall (inverter, NAND, NOR).<br>• Non-unate: the output edge depends on other inputs (XOR, XNOR, mux select). The tool must time both edges.</div>
+<p>Unateness matters because the tool propagates rise and fall separately. A rising edge into an inverter becomes a falling edge, which uses the fall delay of the next cell. This is why reports show "r" and "f" on each line.</p>
+</section>
+
+<section id="s3">
+<h2>3. Arrival, required, slack, and reading a report</h2>
+<span class="f">Arrival time  = when data actually gets to the endpoint
+Required time = when it has to get there (setup) or must not get there before (hold)
+
+Setup slack = required − arrival
+Hold slack  = arrival − required
+Slack < 0   → violation</span>
+<p>Both formulas are written so that <b>positive is good</b>. That is the reason the subtraction order flips between setup and hold.</p>
+<div class="box"><b>WNS</b> (worst negative slack): the single worst slack in a group. It tells you how far you are from meeting frequency.<br><b>TNS</b> (total negative slack): the sum of all negative slacks. It tells you how much work is left. A small WNS with a huge TNS means many paths are just failing; a big WNS with small TNS means a few bad paths.<br><b>NVP</b>: number of violating paths.</div>
+<h3>Reading a setup report line by line</h3>
+<pre>Point                                   Incr    Path
+clock clk (rise edge)                   0.00    0.00
+clock network delay (propagated)        0.92    0.92     ← launch latency
+FF1/CK -> FF1/Q (r)                     0.21    1.13     ← Tcq
+U1/Y (f)                                0.48    1.61     ← data path
+U2/Y (r)                                0.66    2.27
+FF2/D (r)                                       2.27     data arrival time
+
+clock clk (rise edge)                   2.50    2.50     ← next edge = period
+clock network delay (propagated)        0.88    3.38     ← capture latency
+clock reconvergence pessimism           0.04    3.42     ← CRPR credit
+clock uncertainty                      -0.10    3.32
+library setup time                     -0.07    3.25     ← Tsu
+data required time                              3.25
+slack (MET)                                     0.98     = 3.25 − 2.27</pre>
+<p>Every report has these two halves. Find the arrival, find the required, subtract. In an interview, read the report aloud in this order and you will look experienced.</p>
+</section>
+
+<section id="s4">
+<h2>4. Setup check, every term</h2>
+<p>Setup checks that data launched at clock edge N reaches the capture flop at least Tsu before edge N+1. It is a <b>too-late</b> problem, so the worst case uses the <b>slowest</b> delays.</p>
+<span class="f">Arrival  = Tlaunch_clk(late) + Tcq(max) + Tdata(max)
+Required = T + Tcapture_clk(early) − Tsu − Tuncertainty_setup + CRPR
+Setup slack = Required − Arrival ≥ 0</span>
+<p>Written as one inequality with skew = capture latency − launch latency:</p>
+<span class="f">Tcq + Tdata_max + Tsu + Tuncertainty ≤ T + skew  (+ CRPR)</span>
+<div class="box"><b>Why each sign is what it is.</b><br>• T: the capture edge is one period after launch, so it gives you time (+).<br>• Capture latency: a later capture clock moves the deadline later (+).<br>• Tsu: data must be there before the edge, so the deadline moves earlier (−).<br>• Uncertainty: reserved for jitter and margin, taken off your budget (−).<br>• CRPR: pessimism the tool removes, given back to you (+).<br><b>Sanity check:</b> if Tsu were the whole period, no path should pass. Plug in extreme values whenever you doubt a sign.</div>
+<p><b>Maximum frequency</b> comes from setting setup slack to zero on the critical (worst) path: <code>Tmin = Tcq + Tdata_max + Tsu + Tuncertainty − skew</code>, and <code>Fmax = 1 / Tmin</code>.</p>
+</section>
+
+<section id="s5">
+<h2>5. Hold check, every term</h2>
+<p>Hold checks that new data launched at edge N does not reach the capture flop before Th after the <b>same</b> edge N. It is a <b>too-early</b> problem, so the worst case uses the <b>fastest</b> delays. The period does not appear: both events happen on one edge.</p>
+<span class="f">Arrival  = Tlaunch_clk(early) + Tcq(min) + Tdata(min)
+Required = Tcapture_clk(late) + Th + Tuncertainty_hold − CRPR
+Hold slack = Arrival − Required ≥ 0</span>
+<span class="f">Tcq_min + Tdata_min ≥ Th + skew + Tuncertainty_hold  (− CRPR)</span>
+<div class="box warn"><b>Why hold is the dangerous one.</b> A setup violation means the chip works at a lower frequency. A hold violation means the capture flop takes the new data (or goes metastable) at any frequency. Lowering the clock does not help because T is not in the equation. In silicon the only fixes are a metal ECO or a respin. That is why hold must be clean at sign-off across every corner.</div>
+<p><b>Worst hold cases:</b> back-to-back flops with no logic (shift registers, synchronizers, scan chains), and paths where the capture clock arrives late (large positive skew).</p>
+</section>
+
+<section id="s6">
+<h2>6. Clock latency, skew and useful skew</h2>
+<p><b>Source latency</b>: from the clock's true origin (oscillator, PLL output) to the point where you define the clock. <b>Network latency</b>: from that definition point through the clock tree to the flop's clock pin. Total latency = source + network.</p>
+<div class="box"><b>Ideal vs propagated clocks.</b> Before clock-tree synthesis (CTS) the tree does not exist, so clocks are <b>ideal</b>: every flop switches at the same instant, and you model the future tree with <code>set_clock_latency</code> and <code>set_clock_uncertainty</code>. After CTS, clocks are <b>propagated</b>: the tool computes each pin's real arrival through buffers and wires. CTS aims for small skew and balanced latency.</div>
+<span class="f">skew = capture clock arrival − launch clock arrival
+positive skew (capture later)  → helps setup, hurts hold
+negative skew (capture earlier) → hurts setup, helps hold</span>
+<p><b>Local skew</b> is between two flops that actually talk to each other. <b>Global skew</b> is the spread across the whole clock domain. Only local skew enters a path's check, which is why a large global skew is not automatically a problem.</p>
+<p><b>Useful skew</b> means deliberately delaying a capture clock to give a failing setup path more time. The cost: that same flop is the launch flop for its next stage, so the next stage loses the same amount, and hold on the borrowed path gets harder. Tools do this automatically in CTS optimisation.</p>
+</section>
+
+<section id="s7">
+<h2>7. Fixing violations</h2>
+<table class="stack"><thead><tr><th>Setup fixes (make data faster)</th><th>Hold fixes (make data slower)</th></tr></thead><tbody>
+<tr><td>Upsize drivers on the critical path</td><td>Insert delay buffers or delay cells on the data path</td></tr>
+<tr><td>Swap to lower-Vt (faster, leakier) cells</td><td>Swap to higher-Vt or smaller cells on the path</td></tr>
+<tr><td>Restructure logic: fewer levels, move late-arriving signals closer to the output</td><td>Route the net longer (detour) in physical design</td></tr>
+<tr><td>Buffer long wires, fix high-fanout nets</td><td>Adjust clock skew (only if setup has margin)</td></tr>
+<tr><td>Pipeline: split the logic across two cycles (RTL change)</td><td></td></tr>
+<tr><td>Retiming: move flops across logic</td><td></td></tr>
+<tr><td>Useful skew on the capture clock</td><td></td></tr>
+<tr><td>Last resort: lower the clock frequency</td><td>Lowering frequency never helps</td></tr>
+</tbody></table>
+<div class="box"><b>Where to put hold buffers.</b> Close to the capture flop's D pin, on the branch that only feeds the failing endpoint. If you put them near the launch flop, they slow every path that shares that net, possibly breaking setup elsewhere.<br><b>Always re-check setup after a hold fix.</b> The buffer adds to the max delay too.<br><b>When to fix hold.</b> After CTS. Before that, skew is unknown, and hold is extremely sensitive to skew, so early fixes are mostly wasted buffers.<br><b>Setup and hold failing on the same path</b> usually means a huge skew or uncertainty problem, or a wrong constraint, not a logic problem.</div>
+</section>
+
+<section id="s8">
+<h2>8. Timing exceptions</h2>
+<p>By default STA assumes every path is single-cycle between related clocks. Exceptions tell it otherwise. Each exception is a promise from you; a wrong one hides a real bug.</p>
+<h3>False path</h3>
+<p><code>set_false_path</code> removes a path from timing entirely. Correct uses: quasi-static configuration registers written before use; mutually exclusive mux modes (test vs functional); a reset synchronizer's asynchronous input. Wrong use: a multi-bit CDC bus, which loses all skew control. Use <code>set_max_delay -datapath_only</code> there instead.</p>
+<h3>Multicycle path</h3>
+<p>When data is designed to take N cycles (for example, a register only enabled every Nth cycle):</p>
+<span class="f">set_multicycle_path N   -setup -from A -to B
+set_multicycle_path N-1 -hold  -from A -to B</span>
+<p>The setup command moves the setup check from edge 1 to edge N. The hold check always sits one edge before setup by default, so it moves to edge N−1. <code>-hold N-1</code> pulls it back to edge 0. Forget it and the tool demands the old data be held for N−1 cycles: huge fake hold violations and thousands of useless buffers.</p>
+<div class="box"><b>-start and -end</b> matter only when launch and capture clocks differ. <code>-end</code> counts in capture-clock cycles, <code>-start</code> in launch-clock cycles. Defaults: setup uses <code>-end</code>, hold uses <code>-start</code>. Example: slow launch clock into a fast capture clock, you usually relax setup with <code>-end</code>.</div>
+<h3>Max/min delay and clock groups</h3>
+<p><code>set_max_delay</code> / <code>set_min_delay</code> override the clock-derived requirement with a fixed number. <code>-datapath_only</code> ignores clock latency, which is what you want for CDC bus skew limits. <code>set_clock_groups -asynchronous</code> cuts timing in both directions between clock groups; <code>-logically_exclusive</code> and <code>-physically_exclusive</code> are for clocks that never coexist (such as both inputs of a clock mux).</p>
+<div class="box warn"><b>Exception precedence (asked often).</b> When several exceptions hit the same path: <b>false path beats max/min delay, which beats multicycle path.</b> Within the same kind, the more specific one wins: <code>-from</code> a pin beats <code>-from</code> a clock.</div>
+</section>
+
+<section id="s9">
+<h2>9. Half-cycle paths and multiple clocks</h2>
+<h3>Half-cycle paths</h3>
+<p>Launch on one edge, capture on the opposite edge of the same clock. Setup gets only T/2 (half the period, adjusted by duty cycle). Hold gains about T/2 of margin, because the hold check is against the opposite edge half a period away. Duty-cycle distortion directly eats the setup budget here.</p>
+<h3>Synchronous clocks with different periods</h3>
+<p>If two clocks come from the same source with a fixed relationship, STA times the crossing. It looks at every launch edge over the least common multiple of the periods and pairs it with the nearest following capture edge. The <b>tightest pair</b> sets the setup requirement. Example: 10 ns launch, 15 ns capture: pairs give 15, 5 and 10 ns, so the requirement is 5 ns, even though both clocks are slow.</p>
+<h3>Generated clocks</h3>
+<p><code>create_generated_clock</code> defines clocks derived from a master: dividers, multipliers, inverted clocks, mux outputs. The tool then knows the phase relationship and source latency to the master. A divider flop's output without this command is an unconstrained clock, a classic sign-off hole.</p>
+<span class="f">create_generated_clock -name clk_div2 -source [get_pins pll/CLKOUT] -divide_by 2 [get_pins div_reg/Q]</span>
+<h3>Asynchronous clocks</h3>
+<p>Clocks from different oscillators have no fixed phase relationship. By default STA still assumes they are related and reports meaningless results. You must declare them asynchronous (<code>set_clock_groups -asynchronous</code>) and handle every crossing with CDC structures. Rule: <b>related clocks, STA times the crossing; asynchronous clocks, CDC logic handles it and STA ignores it.</b></p>
+</section>
+
+<section id="s10">
+<h2>10. Recovery, removal, and clock gating checks</h2>
+<h3>Recovery and removal</h3>
+<p>These are setup and hold for the <b>deassertion</b> of an asynchronous reset or set. Assertion is asynchronous and needs no check; deassertion near a clock edge can leave the flop metastable or let different flops leave reset in different cycles.</p>
+<span class="f">Recovery (like setup, max delays): deassertion must arrive ≥ Trec before the next clock edge
+Removal  (like hold, min delays):   deassertion must arrive ≥ Trem after the clock edge</span>
+<p>In real chips, the reset net drives thousands of flops through a large buffer tree, so <b>recovery</b> usually fails. Removal fails when the capture clock has large latency and the reset path is short. The standard fix is an asynchronous-assert, synchronous-deassert reset synchronizer per clock domain, so deassertion becomes a normal timed path.</p>
+<h3>Clock gating checks</h3>
+<p>When a gate (AND, OR) has a clock on one input and an enable on the other, the tool automatically checks that the enable changes only while it cannot corrupt the clock.</p>
+<table class="stack"><thead><tr><th>Gate</th><th>Clock-inactive level</th><th>Enable must be stable</th><th>Checks</th></tr></thead><tbody>
+<tr><td>AND</td><td>Clock low</td><td>While clock is high</td><td>Gating setup before the rising edge; gating hold after the falling edge</td></tr>
+<tr><td>OR</td><td>Clock high</td><td>While clock is low</td><td>Gating setup before the falling edge; gating hold after the rising edge</td></tr>
+</tbody></table>
+<p>An enable from a posedge flop changes just after the rising edge, while the clock is high: a plain AND gate would glitch. The <b>integrated clock gating (ICG) cell</b> fixes this with a latch on the enable that is transparent while the clock is low and holds while it is high. Then the gated clock cannot glitch, and the only check left is the latch's setup to the rising edge.</p>
+</section>
+
+<section id="s11">
+<h2>11. Latch timing and time borrowing</h2>
+<p>A positive-level latch is transparent while the clock is high and holds while it is low. Setup and hold are checked against the <b>closing</b> edge. Data that arrives after the opening edge but before closing − Tsu passes straight through, <b>borrowing</b> time from the next stage.</p>
+<span class="f">Borrow     = arrival − opening edge   (if positive)
+Max borrow = (closing edge − Tsu) − opening edge
+Next stage budget shrinks by the borrowed amount</span>
+<p>ASIC RTL avoids latches because borrowing chains make timing harder, same-phase latches can race, scan is simpler with flops, and most RTL latches are accidents from incomplete <code>if</code>/<code>case</code>. Deliberate latches: ICG cells, two-phase high-speed pipelines, register files.</p>
+</section>
+
+<section id="s12">
+<h2>12. On-chip variation: OCV, AOCV, POCV, and CRPR</h2>
+<p>Two identical cells on one die do not have identical delays: local variation in doping, gate length, voltage drop and temperature. Corners cover die-to-die variation; OCV covers within-die variation.</p>
+<h3>Flat OCV (derates)</h3>
+<span class="f">set_timing_derate -late 1.05 -early 0.95</span>
+<p>The tool multiplies delays to build the most pessimistic combination:</p>
+<table class="stack"><thead><tr><th>Check</th><th>Launch clock</th><th>Data path</th><th>Capture clock</th></tr></thead><tbody>
+<tr><td>Setup</td><td>Late (×1.05)</td><td>Late (×1.05)</td><td>Early (×0.95)</td></tr>
+<tr><td>Hold</td><td>Early (×0.95)</td><td>Early (×0.95)</td><td>Late (×1.05)</td></tr>
+</tbody></table>
+<h3>CRPR (clock reconvergence pessimism removal)</h3>
+<p>The launch and capture clock paths share a common segment from the source to where they split. OCV treats that segment as late on one side and early on the other at the same time, which is physically impossible: it is one wire. CRPR gives back the difference.</p>
+<span class="f">CRPR = common segment late delay − common segment early delay
+Setup: add to required time (deadline later)
+Hold:  subtract from required time (floor earlier)</span>
+<p>Example: common segment 0.80 ns late, 0.72 ns early, so CRPR = 0.08 ns credit. The deeper the shared part of the tree, the bigger the credit. In Vivado and Quartus reports, this is the <b>"clock pessimism"</b> line.</p>
+<h3>AOCV (advanced OCV)</h3>
+<p>Flat derates are too pessimistic for long paths. Random variation partly cancels as you add stages, so a 20-stage path varies less (relatively) than a 2-stage path. AOCV uses derate tables indexed by <b>logic depth</b> (and often distance): deeper paths get smaller derates, short paths larger ones.</p>
+<h3>POCV / SOCV (parametric / statistical OCV)</h3>
+<p>Each cell has a mean delay and a sigma. Along a path, means add and sigmas add statistically (root-sum-square), and slack is reported at a chosen sigma, usually 3σ. It is more accurate than AOCV and is standard at advanced nodes. The interview point: flat OCV is simple and pessimistic; AOCV refines it by depth; POCV models variation statistically per cell.</p>
+</section>
+
+<section id="s13">
+<h2>13. PVT corners and modes</h2>
+<p>Delay depends on <b>process</b> (slow, typical, fast transistors), <b>voltage</b> and <b>temperature</b>. Each combination is a corner.</p>
+<div class="box"><b>Setup</b> is worst at the slow corner: slow process, low voltage, and usually high temperature.<br><b>Hold</b> is worst at the fast corner: fast process, high voltage, and usually low temperature.<br><b>Temperature inversion:</b> at advanced nodes with low supply voltage, cells can be <i>slower when cold</i>, because threshold voltage rises at low temperature and dominates. So the slow corner may be low temperature. Never assume; sign off every corner.</div>
+<p><b>Modes</b> are functional configurations: mission mode, scan shift, scan capture, low-power modes. Each mode has different active clocks and constraints. <b>MCMM</b> (multi-corner multi-mode) analysis checks every mode at every relevant corner at once, because a path can fail only in one combination.</p>
+</section>
+
+<section id="s14">
+<h2>14. Crosstalk and signal integrity</h2>
+<p>Neighbouring wires couple through capacitance. A switching <b>aggressor</b> injects charge into a <b>victim</b> net.</p>
+<table class="stack"><thead><tr><th>Effect</th><th>When</th><th>Hurts</th></tr></thead><tbody>
+<tr><td>Delta delay: victim slows</td><td>Aggressor switches opposite to the victim</td><td>Setup</td></tr>
+<tr><td>Delta delay: victim speeds up</td><td>Aggressor switches same direction</td><td>Hold</td></tr>
+<tr><td>Glitch (noise bump)</td><td>Victim is quiet, aggressor switches</td><td>Functionality: a glitch latched by a flop, or on a clock or reset, corrupts state</td></tr>
+</tbody></table>
+<p>Fixes: increase spacing, shield with ground wires, upsize the victim's driver (stronger victims resist), downsize or slow the aggressor, re-route, or break long parallel runs. Clock nets get double spacing and shielding by default because crosstalk on a clock hurts every path it drives.</p>
+</section>
+
+<section id="s15">
+<h2>15. Delay calculation and design rule checks</h2>
+<h3>How a cell delay is computed</h3>
+<p>The .lib stores delay as a 2-D table (NLDM, non-linear delay model) indexed by <b>input transition</b> (slew) and <b>output load</b> capacitance. The tool interpolates. Output transition comes from a second table and becomes the next cell's input slew, so slew propagates along the path. At advanced nodes, <b>CCS</b> (composite current source) models describe the output current waveform and are more accurate than NLDM.</p>
+<p><b>Wire delay</b> comes from parasitics: before routing, estimates (wire load models or virtual routes); after routing, extracted RC in a <b>SPEF</b> file. A simple wire is often approximated with the Elmore delay (sum of each resistance times the capacitance downstream of it).</p>
+<h3>Design rule constraints (DRVs)</h3>
+<table class="stack"><thead><tr><th>Rule</th><th>Why it exists</th><th>Typical fix</th></tr></thead><tbody>
+<tr><td>Max transition</td><td>Slow slews add delay, raise short-circuit power and noise sensitivity, and fall outside the .lib table range</td><td>Upsize driver, add buffers</td></tr>
+<tr><td>Max capacitance</td><td>Driver must stay within its characterised load range</td><td>Upsize driver, split the load with buffers</td></tr>
+<tr><td>Max fanout</td><td>Too many loads give long wires and slow slews</td><td>Buffer tree, cloning the driver</td></tr>
+</tbody></table>
+<p>DRVs are fixed before timing, because a slew outside the table makes every delay on that path unreliable.</p>
+</section>
+
+<section id="s16">
+<h2>16. I/O delays in one picture</h2>
+<p>For in2reg and reg2out paths, the part of the path outside your block is described relative to a clock:</p>
+<span class="f">set_input_delay  3.0 -clock clk [get_ports din]
+   → external logic uses 3.0 ns of the period before din reaches your pin
+
+set_output_delay 2.0 -clock clk [get_ports dout]
+   → external logic needs 2.0 ns after your pin before its capture edge</span>
+<p>Example: 10 ns clock, input delay 3 ns: your internal path from <code>din</code> to the first flop gets 10 − 3 − Tsu − uncertainty. Output delay 2 ns: your path from the launching flop to <code>dout</code> must finish by 10 − 2 ns. A <b>virtual clock</b> (a clock with no source pin) is used when the external device's clock does not exist inside your design. Full SDC budgeting comes on Days 38–41.</p>
+</section>
+
+<section id="s17">
+<h2>17. Mapping to your FPGA tools</h2>
+<table class="stack"><thead><tr><th>ASIC STA term</th><th>Vivado / Quartus equivalent</th></tr></thead><tbody>
+<tr><td>CRPR</td><td>"Clock pessimism" line in the timing report</td></tr>
+<tr><td>Clock uncertainty</td><td>"Clock uncertainty": jitter from <code>set_input_jitter</code> and system jitter (Vivado); <code>derive_clock_uncertainty</code> (Quartus)</td></tr>
+<tr><td>Slow and fast corners</td><td>Slow/fast timing models; Quartus "Slow 85C / Fast 0C" models</td></tr>
+<tr><td>WNS / TNS / hold slack</td><td>WNS, TNS, WHS, THS in the timing summary</td></tr>
+<tr><td>Propagated clocks after CTS</td><td>Always propagated after place and route: the clock network is fixed silicon</td></tr>
+<tr><td>Hold fixing</td><td>Router adds delay automatically ("hold fix" routing detours)</td></tr>
+</tbody></table>
+<p>Being able to say "in my Vivado reports the clock pessimism line was CRPR, typically tens of picoseconds" is a strong interview answer.</p>
+</section>
+
+<section id="s18">
+<h2>18. Formula sheet</h2>
+<pre>Setup:   Tcq + Tdata_max + Tsu + Tunc ≤ T + skew (+CRPR)
+Hold:    Tcq_min + Tdata_min ≥ Th + skew + Tunc_hold (−CRPR)
+skew   = capture clock arrival − launch clock arrival
+Slack:   setup = required − arrival ; hold = arrival − required
+Fmax   = 1 / (Tcq + Tdata_max + Tsu + Tunc − skew)
+Jitter (setup): T − Tjitter ≥ Tcq + Tdata + Tsu
+Half-cycle setup budget: T/2
+Multicycle N: -setup N, -hold N−1
+Recovery: deassert ≥ Trec before edge ; Removal: ≥ Trem after edge
+Latch: max borrow = (close − Tsu) − open
+CRPR   = common late − common early
+OCV setup: launch late, data late, capture early (hold: reverse)
+Precedence: false path > max/min delay > multicycle</pre>
+<p>Tomorrow's test will ask you to write this from memory.</p>
+</section>
+
+<section id="s19">
+<h2>19. Interview traps</h2>
+<div class="box">
+<b>"Can you fix hold by lowering the clock?"</b> No. T is not in the hold equation.<br><br>
+<b>"Why is hold fixed after CTS?"</b> Hold depends heavily on real skew, which only exists after CTS.<br><br>
+<b>"Positive skew is good, right?"</b> For setup, yes. For hold, no. Always say both.<br><br>
+<b>"STA is clean, so the design is fine?"</b> Only if the constraints are right and CDC is verified separately.<br><br>
+<b>"Why does a multicycle path need a hold command?"</b> Because moving setup to edge N drags hold to edge N−1.<br><br>
+<b>"What is negative setup time?"</b> A legal library value: the flop's internal delay on D is longer than on CK, so data may arrive slightly after the edge. Not an error.<br><br>
+<b>"Your setup slack is −50 ps on 3 paths and the tool can't fix it. What do you do?"</b> Look at the path: logic depth, high fanout, long wires, wrong cells. Then upsizing, restructuring, useful skew, and only then an RTL pipeline or frequency discussion.<br><br>
+<b>"Why do we need both setup and hold at all corners?"</b> Corners move delays in ways that can flip either check, especially with temperature inversion.
+</div>
+</section>
+
+<style>
+.q{border:1px solid var(--line);border-radius:12px;padding:16px 18px;margin:16px 0}
+.q h3{margin-top:0;font-size:17px;font-family:Inter,sans-serif;font-weight:600;line-height:1.45}
+.q pre{font-size:13px}
+.opt{display:flex;gap:10px;align-items:center;padding:10px 12px;border-radius:8px;margin:6px 0;background:var(--card);cursor:pointer;min-height:44px}
+.opt input{width:20px;height:20px;flex:none;accent-color:var(--g)}
+.opt.right{background:light-dark(#dff3e5,#163a24);outline:2px solid var(--ok)}
+.opt.wrong{background:light-dark(#fbe3df,#3d1a16);outline:2px solid var(--bad)}
+.exp{display:none;margin-top:10px;padding:10px 12px;border-radius:8px;background:var(--card);border-left:4px solid var(--g)}
+.shown .exp{display:block}
+.mark{font-weight:600;margin-left:6px}
+textarea{width:100%;min-height:120px;font:16px/1.5 Inter,sans-serif;padding:10px;border-radius:8px;border:1px solid var(--line);background:var(--bg);color:var(--ink)}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-top:10px}
+.up{position:relative;display:inline-flex;align-items:center;gap:8px;background:var(--card);padding:0 14px;min-height:44px;border-radius:8px;cursor:pointer;font-weight:600;font-size:15px}
+.up input{position:absolute;opacity:0;width:1px;height:1px}
+.thumbs{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}.thumbs img{height:90px;border-radius:6px;border:1px solid var(--line)}
+.grade{display:none;white-space:pre-wrap;margin-top:10px;padding:10px 12px;border-radius:8px;border:1px dashed var(--coral)}
+.b1{background:var(--g);color:#fff}.b2{background:var(--card);color:var(--ink);border:1px solid var(--line)}
+.self{display:flex;gap:10px;align-items:center;margin-top:10px;font-weight:600}.self input{width:22px;height:22px;accent-color:var(--g)}
+.score{background:var(--g);color:#fff;border-radius:12px;padding:18px 20px;margin:16px 0 50px}
+.score strong{font:700 clamp(30px,5vw,44px) "Inter Tight",sans-serif;color:var(--lime);display:block}
+</style>
+<section id="mcq">
+<h2>Multiple choice (20)</h2>
+<p>Click one option per question. Nothing is revealed until you press "Check all answers" at the bottom.</p>
+<div id="mcqList"></div>
+</section>
+
+<section id="desc">
+<h2>Written questions (9)</h2>
+<p>Write the full arrival / required / slack with signs for numeric questions. Type, upload a photo, or both. "Grade with Claude" checks one answer strictly. Model answers appear after "Check all".</p>
+<div id="descList"></div>
+</section>
+
+<section id="check">
+<h2>Check all answers</h2>
+<div class="row"><button class="b1" id="checkBtn">Check all answers</button><button class="b2" id="resetBtn">Clear answers</button></div>
+<div class="score" id="score" hidden><strong id="scoreNum"></strong><span id="scoreTxt"></span></div>
+</section>
+</main>
+
+<script>
+{
+const PLAN=[
+["p1","Sections 1–3: STA basics, paths and arcs, slack and reading a report"],
+["p2","Sections 4–5: setup and hold with every term; re-derive both from a drawing"],
+["p3","Sections 6–7: latency, skew, useful skew, and every fix"],
+["p4","Sections 8–9: exceptions, precedence, half-cycle paths, multiple and generated clocks"],
+["p5","Sections 10–11: recovery/removal, clock gating checks, latches"],
+["p6","Sections 12–13: OCV, CRPR, AOCV, POCV, PVT corners, temperature inversion"],
+["p7","Sections 14–17: crosstalk, delay calculation, DRVs, I/O delays, FPGA mapping"],
+["p8","Section 19: say every trap answer out loud"],
+["p9","Answer all 20 MCQs"],
+["p10","Answer all 9 written questions and get them graded"],
+["p11","Write the formula sheet from memory (W9) and compare with section 18"]
+];
+const MCQ=[
+["m1","Which of these is a timing startpoint?",["The D pin of a flop","An output port","The clock pin of a flop","The Q pin of a latch"],2,"Startpoints are clock pins of sequential cells and input ports. D pins and output ports are endpoints."],
+["m2","Which is NOT a timing endpoint for a data check?",["D pin of a flop","An output port","Asynchronous reset pin of a flop (recovery/removal)","Clock pin of a flop"],3,"The clock pin is where a data path starts, not where a data check ends."],
+["m3","Hold slack is −0.04 ns. This means:",["Data arrives 0.04 ns too late","Data arrives 0.04 ns too early","The clock is 0.04 ns too slow","Setup is violated"],1,"Hold slack = arrival − required. Negative means data got there before the hold window closed: too early."],
+["m4","An inverter's timing arc is:",["Positive unate","Negative unate","Non-unate","Sequential"],1,"A rising input produces a falling output."],
+["m5","Large WNS with very small TNS usually means:",["Many paths fail by a little","A few paths fail badly","Hold is broken","The clock is undefined"],1,"WNS is the worst single path; TNS is the sum. A big worst with a small total means only a few bad paths."],
+["m6","Where should hold-fix buffers usually go?",["Near the launch flop's Q","On the shared clock tree","Near the capture flop's D, on the branch to the failing endpoint","At the clock source"],2,"Putting them near the endpoint slows only the failing path. Near the launch flop they slow every path sharing that net."],
+["m7","Two exceptions cover the same path: set_multicycle_path and set_false_path. Which applies?",["Multicycle","False path","Whichever was written last","Both, combined"],1,"Precedence: false path > max/min delay > multicycle path."],
+["m8","After set_multicycle_path 4 -setup between two flops on the same clock, with no hold command, hold is checked at:",["Edge 0","Edge 1","Edge 3","Edge 4"],2,"Hold sits one edge before setup: setup at edge 4, so hold at edge 3. You need -hold 3 to move it back to 0."],
+["m9","An aggressor switches in the opposite direction to the victim. The victim:",["Speeds up, hurting hold","Slows down, hurting setup","Is unaffected","Glitches only"],1,"Opposite switching increases the effective coupling capacitance and slows the victim."],
+["m10","Temperature inversion means:",["Hot is always slowest","At advanced low-voltage nodes, cold can be slowest","Hold is worst when hot only","Temperature has no effect on delay"],1,"At low supply, threshold voltage rising at low temperature dominates, so cells can be slower when cold."],
+["m11","An NLDM cell delay table is indexed by:",["Temperature and voltage","Input transition and output load","Fanout and wire length","Logic depth and distance"],1,"NLDM: 2-D table of input slew × output capacitance."],
+["m12","A max-transition violation is most directly fixed by:",["Adding a false path","Upsizing the driver or buffering the net","Increasing clock uncertainty","Removing a multicycle path"],1,"A stronger driver or buffers sharpen the slew."],
+["m13","For an AND-type clock gate, the enable must be stable while the clock is:",["Low","High","Rising only","Any level"],1,"While the clock is high, an enable change would pass straight to the AND output and glitch the gated clock."],
+["m14","Common clock segment: 0.80 ns late, 0.72 ns early. The CRPR credit is:",["0.72 ns","0.80 ns","0.08 ns","1.52 ns"],2,"CRPR = common late − common early = 0.08 ns."],
+["m15","AOCV derates get smaller for deeper paths because:",["Deep paths use faster cells","Random variation partly averages out over many stages","Clock skew is smaller for deep paths","Tools ignore deep paths"],1,"Independent random variations partly cancel as stages add up, so relative variation drops with depth."],
+["m16","A divide-by-2 generated clock from a 500 MHz master has a period of:",["1 ns","2 ns","4 ns","0.5 ns"],2,"500 MHz → 2 ns; divided by 2 → 4 ns."],
+["m17","The capture clock arrives 0.3 ns later than the launch clock. This:",["Helps setup and hold","Helps setup, hurts hold","Hurts setup, helps hold","Hurts both"],1,"Positive skew moves the setup deadline later and the hold floor later."],
+["m18","set_clock_groups -asynchronous -group A -group B:",["Times A→B only","Removes timing between A and B in both directions","Makes A and B synchronous","Adds a multicycle between them"],1,"It cuts every path between the groups both ways. The crossings must then be handled by CDC logic."],
+["m19","The recovery check is the reset-deassertion equivalent of:",["Hold","Setup","Clock gating hold","Removal"],1,"Recovery uses max delays and a deadline before the next edge, like setup."],
+["m20","For a setup check under OCV derates, the capture clock path uses:",["Late (slowest) delays","Early (fastest) delays","Typical delays","No derate"],1,"Setup: launch late, data late, capture early, which gives the most pessimistic setup."]
+];
+const DESC=[
+["d1","Setup with every term. T = 5 ns, launch clock latency = 1.20 ns, Tcq = 0.25 ns, data path = 3.10 ns, capture clock latency = 1.00 ns, Tsu = 0.10 ns, setup uncertainty = 0.15 ns, CRPR = 0.05 ns. Find arrival, required and slack.","Arrival = 1.20 + 0.25 + 3.10 = 4.55 ns\nRequired = 5 + 1.00 − 0.10 − 0.15 + 0.05 = 5.80 ns\nSetup slack = 5.80 − 4.55 = +1.25 ns (met)"],
+["d2","Hold with every term. Launch clock latency (early) = 1.10 ns, Tcq_min = 0.20 ns, data_min = 0.05 ns, capture clock latency (late) = 1.30 ns, Th = 0.08 ns, hold uncertainty = 0.05 ns, CRPR = 0.05 ns. Find arrival, required, slack. If violated, how would you fix it, and what must you re-check?","Arrival = 1.10 + 0.20 + 0.05 = 1.35 ns\nRequired = 1.30 + 0.08 + 0.05 − 0.05 = 1.38 ns\nHold slack = 1.35 − 1.38 = −0.03 ns (violated)\nFix: add at least 0.03 ns (with margin) of delay on the data path near the capture flop's D pin, on the branch that feeds only this endpoint. Then re-check setup on that path, because the buffer adds to the max delay too."],
+["d3","Tcq = 0.30 ns, Tdata_max = 2.40 ns, Tsu = 0.15 ns, setup uncertainty = 0.10 ns, and the capture clock arrives 0.20 ns EARLIER than the launch clock. Find the minimum period and Fmax.","skew = −0.20 ns (capture earlier).\nTmin = Tcq + Tdata + Tsu + Tunc − skew = 0.30 + 2.40 + 0.15 + 0.10 + 0.20 = 3.15 ns\nFmax = 1 / 3.15 ns ≈ 317.5 MHz"],
+["d4","Read this report. (a) Data arrival time? (b) Required time? (c) Slack, and met or violated? (d) Which line is CRPR? (e) If the period were 1.6 ns instead of 2.5 ns, what is the new slack?\n\nclock clk rise 0.00 | network delay 0.92 → 0.92 | FF1 CK→Q 0.21 → 1.13 | U1 0.48 → 1.61 | U2 0.66 → 2.27 | FF2/D arrival 2.27 || clock clk rise 2.50 | network delay 0.88 → 3.38 | clock reconvergence pessimism 0.04 → 3.42 | clock uncertainty −0.10 → 3.32 | library setup −0.07 → 3.25","(a) Arrival = 2.27 ns\n(b) Required = 3.25 ns\n(c) Slack = 3.25 − 2.27 = +0.98 ns, met\n(d) 'clock reconvergence pessimism 0.04' is CRPR\n(e) Required = 1.60 + 0.88 + 0.04 − 0.10 − 0.07 = 2.35 ns; slack = 2.35 − 2.27 = +0.08 ns, still met"],
+["d5","200 MHz clock, a path that is designed to take 12 ns, same clock on both flops. Write both SDC commands. Where are setup and hold checked (in ns) by default, after only the setup command, and after both?","T = 5 ns; 12 ns needs N = 3 cycles (15 ns).\nset_multicycle_path 3 -setup -from A -to B\nset_multicycle_path 2 -hold -from A -to B\nDefault: setup at 5 ns, hold at 0 ns.\nAfter -setup 3 only: setup at 15 ns, hold moves to 10 ns (edge N−1).\nAfter both: setup at 15 ns, hold back at 0 ns."],
+["d6","A designer gates a clock with a plain AND gate, with the enable coming from a posedge flop (Tcq = 0.3 ns). Explain exactly what goes wrong, which clock gating check fails, and how an ICG cell fixes it.","The enable changes about 0.3 ns after the rising edge, while the clock is high. An AND gate passes that change straight to its output, so the gated clock gets a truncated pulse or glitch, which can clock downstream flops wrongly.\nThe clock gating hold check fails: for an AND gate the enable must not change until after the falling edge, and here it changes 0.3 ns after the rising edge, while the clock is still high.\nAn ICG puts a latch on the enable that is transparent while the clock is low and holds while it is high. The enable can only reach the AND gate while the clock is low, so the gated clock cannot glitch; the remaining check is the latch's setup before the rising edge."],
+["d7","Explain how crosstalk affects setup and hold (which direction of aggressor hurts which), what a crosstalk glitch is, and give three fixes.","Opposite-direction aggressor switching slows the victim (delta delay increases), which hurts setup.\nSame-direction switching speeds the victim, which hurts hold.\nA glitch is a noise bump on a quiet victim when an aggressor switches; if it is captured by a flop, or lands on a clock or reset, it corrupts state.\nFixes (any three): increase spacing; shield with ground/power wires; upsize the victim's driver; downsize or slow the aggressor; re-route to break long parallel runs."],
+["d8","In your own words: what is the difference between flat OCV, AOCV and POCV, and why do we need CRPR with any of them?","Flat OCV: one late and one early derate applied to every delay. Simple, but pessimistic, especially for long paths.\nAOCV: derates depend on logic depth (and distance). Deep paths get smaller derates because random variation partly averages out.\nPOCV/SOCV: each cell has a mean and sigma; sigmas combine statistically (root-sum-square) along the path, and slack is reported at, e.g., 3σ. Most accurate.\nCRPR: with any derate scheme, the shared clock segment is treated as late on one side and early on the other, which is impossible for one physical wire. CRPR removes that pessimism: common late − common early is added back (to setup required time, subtracted from hold required time)."],
+["d9","Write the complete STA formula sheet from memory, without looking at section 18. Upload a photo.","Must include at least: setup inequality with skew, uncertainty and CRPR; hold inequality with skew, uncertainty and CRPR; skew definition with sign; setup and hold slack definitions; Fmax; jitter in setup; half-cycle budget T/2; multicycle -setup N / -hold N−1; recovery and removal; latch max borrow; CRPR = common late − common early; OCV derate assignment for setup and hold; exception precedence false path > max/min delay > multicycle."]
+];
+
+const KEY="day6-sta-v1";
+let S={plan:{},mcq:{},desc:{},self:{},checked:false};
+const $=i=>document.getElementById(i);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const files={};
+let sample=null;
+
+function save(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
+function load(d){
+  let o=d&&Object.keys(d).length?d:null;
+  if(!o){try{o=JSON.parse(localStorage.getItem(KEY)||"null")}catch(e){}}
+  if(o)S=Object.assign(S,o);
+}
+function renderPlan(){
+  $("planList").innerHTML=PLAN.map(([id,t])=>`<label class="${S.plan[id]?"on":""}"><input type="checkbox" id="${id}" ${S.plan[id]?"checked":""}><span>${esc(t)}</span></label>`).join("");
+  $("pbar").style.width=(100*PLAN.filter(([id])=>S.plan[id]).length/PLAN.length)+"%";
+}
+function renderMCQ(){
+  $("mcqList").innerHTML=MCQ.map(([id,q,opts,ans,why],qi)=>{
+    const pick=S.mcq[id];
+    const items=opts.map((o,i)=>{
+      let cls="opt";
+      if(S.checked&&i===ans)cls+=" right";
+      else if(S.checked&&pick===i)cls+=" wrong";
+      return `<label class="${cls}"><input type="radio" name="${id}" id="${id}_${i}" value="${i}" ${pick===i?"checked":""}><span>${esc(o)}</span></label>`;
+    }).join("");
+    let m="";
+    if(S.checked)m=pick===undefined?`<span class="mark" style="color:var(--mute)">Not answered</span>`:pick===ans?`<span class="mark" style="color:var(--ok)">Correct</span>`:`<span class="mark" style="color:var(--bad)">Incorrect</span>`;
+    return `<div class="q ${S.checked?"shown":""}"><h3>Q${qi+1}. ${esc(q)}${m}</h3>${items}<div class="exp"><b>Answer:</b> ${esc(opts[ans])}. ${esc(why)}</div></div>`;
+  }).join("");
+}
+function renderDesc(){
+  $("descList").innerHTML=DESC.map(([id,q,model],qi)=>`<div class="q ${S.checked?"shown":""}">
+<h3>W${qi+1}. ${esc(q).replace(/\n/g,"<br>")}</h3>
+<textarea id="${id}" placeholder="Arrival / required / slack with signs for numeric parts">${esc(S.desc[id]||"")}</textarea>
+<div class="row"><label class="up">Upload photo<input type="file" accept="image/*" multiple id="${id}_file"></label>
+<button class="b2 gbtn" data-id="${id}" ${sample?"":"hidden"}>Grade with Claude</button></div>
+<div class="thumbs" id="${id}_th"></div>
+<div class="grade" id="${id}_g"></div>
+<div class="exp"><b>Model answer:</b><br>${esc(model).replace(/\n/g,"<br>")}</div>
+<label class="self" ${S.checked?"":"hidden"}><input type="checkbox" id="${id}_self" ${S.self[id]?"checked":""}> I got this right</label>
+</div>`).join("");
+  for(const[id]of DESC)showThumbs(id);
+}
+function showThumbs(id){
+  const el=$(id+"_th");if(!el)return;
+  el.innerHTML="";
+  for(const f of files[id]||[]){const im=document.createElement("img");im.alt="Uploaded working";im.src=URL.createObjectURL(f);el.appendChild(im)}
+}
+function score(){
+  const m=MCQ.filter(([id,,,a])=>S.mcq[id]===a).length;
+  const d=DESC.filter(([id])=>S.self[id]).length;
+  $("score").hidden=!S.checked;
+  $("scoreNum").textContent=`${m} / ${MCQ.length} MCQs`;
+  $("scoreTxt").textContent=`Written questions you marked right: ${d} / ${DESC.length}. Target before moving to Day 7: 17+ MCQs and 7+ written. Below that, reread the sections you missed and redo those questions tomorrow.`;
+}
+function all(){renderPlan();renderMCQ();renderDesc();score()}
+
+document.addEventListener("change",e=>{
+  const t=e.target;
+  if(t.type==="checkbox"&&PLAN.some(([id])=>id===t.id)){S.plan[t.id]=t.checked;renderPlan();save();return}
+  if(t.type==="radio"){S.mcq[t.name]=+t.value;if(S.checked){renderMCQ();score()}save();return}
+  if(t.type==="checkbox"&&t.id.endsWith("_self")){S.self[t.id.replace("_self","")]=t.checked;score();save();return}
+  if(t.type==="file"){const id=t.id.replace("_file","");files[id]=[...t.files];showThumbs(id)}
+});
+document.addEventListener("input",e=>{const t=e.target;if(t.tagName==="TEXTAREA"){S.desc[t.id]=t.value;save()}});
+$("checkBtn").addEventListener("click",()=>{S.checked=true;save();all();$("score").scrollIntoView({behavior:"smooth",block:"center"})});
+$("resetBtn").addEventListener("click",()=>{S.mcq={};S.desc={};S.self={};S.checked=false;save();all()});
+
+document.addEventListener("click",async e=>{
+  const b=e.target.closest(".gbtn");if(!b||!sample)return;
+  const id=b.dataset.id,[,q,model]=DESC.find(d=>d[0]===id),out=$(id+"_g");
+  const typed=($(id).value||"").trim(),imgs=files[id]||[];
+  out.style.display="block";
+  if(!typed&&!imgs.length){out.textContent="Type an answer or upload a photo first.";return}
+  b.disabled=true;out.textContent="Thinking...";
+  const prompt=`You are a strict examiner grading a digital design interview-prep answer on static timing analysis.
+Question: ${q}
+Model answer: ${model}
+Student's typed answer: ${typed||"(none, see attached photo)"}
+${imgs.length?"A photo of the student's handwritten working is attached; read it carefully.":""}
+Grade strictly. First line: exactly one of "Correct", "Partly correct" or "Incorrect". Then at most 6 short lines: what is right, what is wrong or missing, and any sign errors, missing terms, or terms on the wrong side of an equation. Plain text only, no markdown, no headings.`;
+  try{
+    let lim={};try{lim=await sample.limits()}catch(_){}
+    const opts={modelTier:"default",onText:({text})=>{out.textContent=text}};
+    if(imgs.length&&lim.images)opts.images=imgs;
+    const r=await sample(prompt,opts);
+    out.textContent=r.text||out.textContent;
+    if(imgs.length&&!lim.images)out.textContent+="\n(Photo could not be sent here, so only the typed answer was graded.)";
+  }catch(err){
+    out.textContent=err&&err.code==="rate_limited"?"Too many requests right now. Try again in a minute.":"Grading is not available here. Compare with the model answer after Check all.";
+    if(err&&err.code==="not_granted")document.querySelectorAll(".gbtn").forEach(x=>x.hidden=true);
+  }
+  b.disabled=false;
+});
+
+const start=d=>{load(d);all()};
+window.claude?.hot?.snapshot?.(()=>S);
+window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data??{});
+addEventListener("claude:export",e=>e.detail.setRows("#mcqList",MCQ.map(([id,q,o,a])=>({Question:q,"Your answer":S.mcq[id]===undefined?"":o[S.mcq[id]],"Correct answer":o[a]}))));
+window.claude?.use?.("sample").then(s=>{if(s){sample=s;document.querySelectorAll(".gbtn").forEach(x=>x.hidden=false)}}).catch(()=>{});
+}
+</script>
+</body>
+</html>
